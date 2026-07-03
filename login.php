@@ -3,33 +3,52 @@ session_start();
 include 'db.php';
 
 $message = "";
+$messageColor = "red";
 
 if(isset($_POST['login']))
 {
-    $email = $_POST['email'];
+    $email = trim($_POST['email']);
     $password = $_POST['password'];
 
-    $sql = "SELECT * FROM users WHERE email='$email'";
-    $result = mysqli_query($conn, $sql);
-
-    if(mysqli_num_rows($result) == 1)
+    // Server-side Validation
+    if(empty($email) || empty($password))
     {
-        $user = mysqli_fetch_assoc($result);
-
-        if(password_verify($password, $user['password']))
-        {
-            $_SESSION['user'] = $user['name'];
-            header("Location: dashboard.php");
-            exit();
-        }
-        else
-        {
-            $message = "Wrong Password!";
-        }
+        $message = "Please fill in all fields.";
+    }
+    elseif(!filter_var($email, FILTER_VALIDATE_EMAIL))
+    {
+        $message = "Enter a valid email address.";
     }
     else
     {
-        $message = "User Not Found!";
+        // Prepared Statement
+        $stmt = $conn->prepare("SELECT * FROM users WHERE email = ?");
+        $stmt->bind_param("s", $email);
+        $stmt->execute();
+
+        $result = $stmt->get_result();
+
+        if($result->num_rows == 1)
+        {
+            $user = $result->fetch_assoc();
+
+            if(password_verify($password, $user['password']))
+            {
+                $_SESSION['user'] = $user['name'];
+                header("Location: dashboard.php");
+                exit();
+            }
+            else
+            {
+                $message = "Invalid Email or Password!";
+            }
+        }
+        else
+        {
+            $message = "Invalid Email or Password!";
+        }
+
+        $stmt->close();
     }
 }
 ?>
@@ -38,6 +57,37 @@ if(isset($_POST['login']))
 <html>
 <head>
     <title>Login</title>
+
+<script>
+function validateLogin()
+{
+    let email = document.forms["loginForm"]["email"].value.trim();
+    let password = document.forms["loginForm"]["password"].value;
+
+    if(email == "")
+    {
+        alert("Email is required.");
+        return false;
+    }
+
+    let emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if(!emailPattern.test(email))
+    {
+        alert("Enter a valid email.");
+        return false;
+    }
+
+    if(password.length < 6)
+    {
+        alert("Password must be at least 6 characters.");
+        return false;
+    }
+
+    return true;
+}
+</script>
+
 </head>
 <body>
 
@@ -46,11 +96,11 @@ if(isset($_POST['login']))
 <?php
 if($message != "")
 {
-    echo "<p>$message</p>";
+    echo "<p style='color:$messageColor; font-weight:bold;'>$message</p>";
 }
 ?>
 
-<form method="POST">
+<form name="loginForm" method="POST" onsubmit="return validateLogin();">
 
     <label>Email:</label><br>
     <input type="email" name="email" required><br><br>

@@ -42,7 +42,10 @@ while($row = mysqli_fetch_assoc($result))
     </td>
 
     <td>
-        <a href="delete_user.php?id=<?php echo $row['id']; ?>">Delete</a>
+        <a href="delete_user.php?id=<?php echo $row['id']; ?>"
+onclick="return confirm('Are you sure you want to delete this user?')">
+Delete
+</a>
     </td>
 </tr>
 

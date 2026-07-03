@@ -1,11 +1,14 @@
 <?php
 
-$conn = mysqli_connect("localhost", "root", "", "user_auth_db");
+$servername = "localhost";
+$username = "root";
+$password = "";
+$database = "user_auth_db";
 
-if (!$conn) {
-    die("Connection failed: " . mysqli_connect_error());
+$conn = new mysqli($servername, $username, $password, $database);
+
+if ($conn->connect_error) {
+    die("Connection failed: " . $conn->connect_error);
 }
-
-
 
 ?>
